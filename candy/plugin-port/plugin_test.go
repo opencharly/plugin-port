@@ -61,4 +61,3 @@ func TestPortVerb_ReachableSkipUnderBox(t *testing.T) {
 		t.Fatalf("reachable under box: want skip, got %v: %s", res.Status, res.Message)
 	}
 }
-
