@@ -58,3 +58,7 @@ func TestPortVerb_ReachableSkipUnderBox(t *testing.T) {
 		t.Fatalf("reachable under box: want skip, got %v: %s", res.Status, res.Message)
 	}
 }
+
+func (c *fakeCC) InvokeProvider(context.Context, string, string, string, []byte, []byte) ([]byte, error) {
+	return nil, nil
+}
