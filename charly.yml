@@ -11,3 +11,36 @@
 discover:
     - path: candy
       recursive: true
+
+# ---------------------------------------------------------------------------
+# THE BED for this plugin.
+#
+# A `kind:local` TEMPLATE installs nothing (`candy: []` is required there) and
+# carries no plan — the checks live on the deploy that composes it. The deploy
+# is `disposable: true`, so `charly check run` may create and remove it.
+#
+# The steps are the plugin candy's own acceptance checks, run on the host
+# through `${CHARLY_BIN}` — the ACTIVE binary, stamped by the check runtime's
+# var resolver — so the run measures the binary under test, never a stale
+# install from PATH.
+# ---------------------------------------------------------------------------
+plugin-port-bed-base:
+  local:
+    description: 'Minimal kind:local template for the plugin-port bed: installs nothing and carries no
+      plan; the checks live on the deploy that composes it.'
+    candy: []
+check-plugin-port-verb:
+  local:
+    from: plugin-port-bed-base
+    host: local
+    disposable: true
+    lifecycle: test
+    plan:
+    - check: the port verb dispatches through the provider registry and probes a listening port on a live
+        deployment
+      id: port-verb-dispatches
+      port:
+        port: 22
+        listening: true
+      context:
+      - runtime
