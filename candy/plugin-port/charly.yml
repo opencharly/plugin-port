@@ -4,15 +4,13 @@ plugin-port:
             The `port` check verb relocated into a candy: the in-container listening
             probe (ss/netstat) or a host-side TCP reachability dial. A HOST-COUPLED
             verb — its RunVerb runs against the live check engine
-            (sdk/kit.CheckContext), served in EITHER placement: compiled-in,
-            or OUT-OF-PROCESS via the CheckContextService reverse channel (F2). The
-            relocation template for the other host-coupled check verbs/kinds.
+            (sdk/kit.CheckContext) and the runner judges the observation it returns
+            (D-ROLE-5). The relocation template for the other host-coupled check
+            verbs/kinds.
         plugin:
             source: github.com/opencharly/plugin-port/candy/plugin-port
             providers:
                 - verb:port
-            primary:
-                port: port
         plan:
             - check: the port verb dispatches through the provider registry and probes a listening port on a live deployment
               id: port-verb-dispatches

@@ -1,10 +1,7 @@
 // Package port is the importable host-coupled `port` check verb: the in-container
 // listening probe (ss/netstat) or a host-side TCP dial for reachability. It implements
-// kit.CheckVerbProvider — RunVerb runs against the live kit.CheckContext (the engine's
-// executor, run mode, and dial timeout) and runs in EITHER placement (compiled-in OR
-// out-of-process via the CheckContextService reverse channel, F2 + cmd/serve) with ZERO
-// authoring change. Relocated out of charly's module (formerly charly/plugin/builtins/port
-// + charly/plugin_port.go) onto the sdk/kit contract.
+// kit.CheckVerbProvider — RunVerb makes one observation against the live kit.CheckContext
+// (the engine's executor, run mode, and dial timeout) and the runner judges it (D-ROLE-5).
 package port
 
 import (
@@ -16,7 +13,6 @@ import (
 	"github.com/opencharly/plugin-port/candy/plugin-port/params"
 	"github.com/opencharly/sdk"
 	"github.com/opencharly/sdk/kit"
-	pb "github.com/opencharly/spec/proto"
 	"github.com/opencharly/spec/spec"
 )
 
@@ -28,12 +24,11 @@ var schemaFS embed.FS
 func NewCheckVerb() kit.CheckVerbProvider { return verb{} }
 
 // NewMeta advertises verb:port (plugin_input #PortInput) + the embedded CUE schema, via
-// sdk.NewMeta — the ONE meta both placements use (compiled-in registerCompiledCheckVerb reads
-// it via Describe; cmd/serve serves it out-of-process), so a kit candy has the SAME
-// NewCheckVerb()+NewMeta() shape as every pb-provider plugin (R3).
-func NewMeta() pb.PluginMetaServer {
+// sdk.NewMeta — the ONE describe half a plugin serves (charly's compiled-in registration
+// reads it through Describe).
+func NewMeta() *sdk.Meta {
 	return sdk.NewMeta(
-		[]sdk.ProvidedCapability{{Class: "verb", Word: "port", InputDef: "#PortInput", Primary: "port"}},
+		[]sdk.ProvidedCapability{{Class: "verb", Word: "port", InputDef: "#PortInput"}},
 		schemaFS)
 }
 
@@ -41,12 +36,14 @@ type verb struct{}
 
 func (verb) Reserved() string { return "port" }
 
-// RunVerb runs the listening/reachability probe via the live CheckContext. The port
-// number + modifiers come from plugin_input (params.PortInput, generated from
-// schema/port.cue). Mirrors the former r.runPort exactly.
-func (verb) RunVerb(ctx context.Context, cc kit.CheckContext, op *spec.Op) kit.Result {
+// RunVerb makes the listening/reachability observation via the live CheckContext. The port
+// number + modifiers ride step.Input (params.PortInput, generated from schema/port.cue);
+// the runner judges the returned observation.
+func (verb) RunVerb(ctx context.Context, cc kit.CheckContext, step *spec.Step) spec.CheckOutput {
 	var in params.PortInput
-	kit.DecodeInput(op.PluginInput, &in)
+	if fields, ok := step.Input.(map[string]any); ok {
+		kit.DecodeInput(fields, &in)
+	}
 
 	wantListening := true
 	if in.Listening != nil {
@@ -57,7 +54,9 @@ func (verb) RunVerb(ctx context.Context, cc kit.CheckContext, op *spec.Op) kit.R
 	// caller explicitly asked for listening:false.
 	if in.Reachable != nil || (in.Listening != nil && !*in.Listening) {
 		if cc.Mode() == kit.ModeBox {
-			return kit.Skip("host-side port check not meaningful under charly check box")
+			// A disposable build container publishes no ports, so a host dial there
+			// observes the container's own absence, never the deployment's reachability.
+			return kit.Failf("host-side reachability is not observable under charly check box")
 		}
 		return dialPort(cc, in.Port, in.IP, in.Reachable)
 	}
@@ -74,10 +73,10 @@ func (verb) RunVerb(ctx context.Context, cc kit.CheckContext, op *spec.Op) kit.R
 	if isListening != wantListening {
 		return kit.Failf("listening=%v, want %v (on port %d)", isListening, wantListening, in.Port)
 	}
-	return kit.Passf("port %d listening=%v", in.Port, isListening)
+	return kit.Observe(fmt.Sprintf("port %d listening=%v", in.Port, isListening))
 }
 
-func dialPort(cc kit.CheckContext, port int, ip string, reachable *bool) kit.Result {
+func dialPort(cc kit.CheckContext, port int, ip string, reachable *bool) spec.CheckOutput {
 	addr := fmt.Sprintf("127.0.0.1:%d", port)
 	if ip != "" {
 		addr = fmt.Sprintf("%s:%d", ip, port)
@@ -89,7 +88,7 @@ func dialPort(cc kit.CheckContext, port int, ip string, reachable *bool) kit.Res
 	}
 	if err != nil {
 		if !wantReachable {
-			return kit.Passf("%s unreachable (as expected)", addr)
+			return kit.Observe(fmt.Sprintf("%s unreachable (as expected)", addr))
 		}
 		return kit.Failf("dial %s: %v", addr, err)
 	}
@@ -97,5 +96,5 @@ func dialPort(cc kit.CheckContext, port int, ip string, reachable *bool) kit.Res
 	if !wantReachable {
 		return kit.Failf("%s reachable but wanted unreachable", addr)
 	}
-	return kit.Passf("%s reachable", addr)
+	return kit.Observe(fmt.Sprintf("%s reachable", addr))
 }

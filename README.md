@@ -3,10 +3,10 @@
 Listening-port probing for OpenCharly — the `port:` check verb.
 
 The verb probes a TCP port on a live deployment: an in-container listening check
-(`ss`/`netstat`) under `charly check box`, or a host-side TCP reachability dial.
+(`ss`/`netstat`), or an outside-in TCP reachability dial from the host.
 It is a host-coupled check verb whose `RunVerb` runs against the live check
-engine (`sdk/kit.CheckContext`), served in **either** placement — compiled into
-`charly`, or out-of-process over the `CheckContextService` reverse channel.
+engine (`sdk/kit.CheckContext`), compiled into `charly` and called through the
+in-process kit adapter.
 
 ## What it provides
 
@@ -35,7 +35,7 @@ Then author the verb in a plan:
 
 - `candy/plugin-port/` — the plugin module: `plugin.go` (the `verb` +
   `NewCheckVerb()`/`NewMeta()`), `schema/port.cue` (the self-contained
-  `#PortInput`), `params/cue_types_gen.go`, `cmd/serve/main.go`.
+  `#PortInput`), `params/cue_types_gen.go`.
 - `charly.yml` — the root project manifest (`discover: candy`).
 - `.github/workflows/tag-on-merge.yml` — the CalVer tag at every merge commit.
 
