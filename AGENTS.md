@@ -42,8 +42,8 @@ Canonical files:
 - Edit the `plugin-port:` candy entity, the Go source, and `schema/port.cue`
   **together** — the schema is the single source for the `params/` struct, so a
   field change not mirrored in the schema desyncs the generated types.
-- The verb is placement-agnostic (compiled-in **or** out-of-process); do not
-  describe it as one or the other.
+- The verb is host-coupled: it runs compiled into `charly` through the in-process
+  kit adapter, which serves `sdk.Meta` over `describe` and calls `RunVerb`.
 
 ## Landing
 
