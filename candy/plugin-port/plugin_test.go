@@ -1,8 +1,10 @@
 package port
 
 import (
+	"bytes"
 	"context"
 	"net"
+	"os/exec"
 	"strconv"
 	"strings"
 	"testing"
@@ -19,6 +21,22 @@ func (f *fakeExec) RunCapture(context.Context, string) (string, string, int, err
 	return "", "", f.exit, nil
 }
 func (f *fakeExec) Kind() string { return "container" }
+
+// realExec runs a script on this host — the executor contract's local case, so a test can
+// drive the verb's own probe command against a real socket.
+type realExec struct{}
+
+func (realExec) RunCapture(ctx context.Context, script string) (string, string, int, error) {
+	cmd := exec.CommandContext(ctx, "sh", "-c", script)
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	err := cmd.Run()
+	if ee, ok := err.(*exec.ExitError); ok {
+		return stdout.String(), stderr.String(), ee.ExitCode(), nil
+	}
+	return stdout.String(), stderr.String(), 0, err
+}
+func (realExec) Kind() string { return "host" }
 
 // fakeCC is a fake kit.CheckContext exercising the port verb's Exec + Mode + DialTimeout legs.
 type fakeCC struct {
@@ -73,6 +91,32 @@ func TestPortVerb_ListeningMismatchFails(t *testing.T) {
 	}
 	if !strings.Contains(res.Stderr, "listening=false, want true") {
 		t.Fatalf("mismatch: stderr = %q, want it to name the observed and wanted state", res.Stderr)
+	}
+}
+
+// TestPortVerb_ListeningProbeRunsLive drives the verb's own listening probe — the exact
+// command it sends the executor — against a real listener on this host, so the changed
+// branch is proven live and not only against a canned exit code.
+func TestPortVerb_ListeningProbeRunsLive(t *testing.T) {
+	if _, err := exec.LookPath("ss"); err != nil {
+		if _, err := exec.LookPath("netstat"); err != nil {
+			t.Skip("neither ss nor netstat is installed")
+		}
+	}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = ln.Close() }()
+	port := ln.Addr().(*net.TCPAddr).Port
+
+	cc := &fakeCC{mode: kit.ModeLive, exec: realExec{}}
+	res := verb{}.RunVerb(context.Background(), cc, step(map[string]any{"port": port, "listening": true}))
+	if res.ExitStatus != 0 {
+		t.Fatalf("live probe: want exit 0, got %d: %s", res.ExitStatus, res.Stderr)
+	}
+	if !strings.Contains(res.Stdout, "port "+strconv.Itoa(port)+" listening=true") {
+		t.Fatalf("live probe: observation = %q, want it to name the listening port", res.Stdout)
 	}
 }
 
