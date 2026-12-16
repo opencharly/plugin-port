@@ -3,8 +3,8 @@ module github.com/opencharly/plugin-port/candy/plugin-port
 go 1.27.5
 
 require (
-	github.com/opencharly/sdk v0.2026350.415
-	github.com/opencharly/spec v0.2026350.201
+	github.com/opencharly/sdk v0.2026350.614
+	github.com/opencharly/spec v0.2026350.532
 )
 
 require (
