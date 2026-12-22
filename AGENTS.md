@@ -1,57 +1,44 @@
-# AGENTS.md — plugin-port
+# plugin-port — agent rules
 
-Standalone plugin repo for the `port` capability (`verb:port`). The plugin is a
-Go module at `candy/plugin-port/` (module path
-`github.com/opencharly/plugin-port/candy/plugin-port`); the root `charly.yml`
-only declares `discover: candy` so the repo is a project and its candy is
-scanned.
+> The org rulebook is the umbrella [`AGENTS.md`](https://github.com/opencharly/opencharly/blob/main/AGENTS.md)
+> (opencharly/opencharly). It governs this repo. This file adds the rules only this repo has; read
+> the org rulebook first. The D-numbers are rows of the umbrella's
+> [`DESIGN.md`](https://github.com/opencharly/opencharly/blob/main/DESIGN.md).
 
-Canonical files:
+## C0 for this repo
 
-- `candy/plugin-port/charly.yml` — the `plugin-port:` candy entity (`plugin:`
-  block, `plan:` check).
-- `candy/plugin-port/plugin.go` — the `verb` implementation (`RunVerb` via
-  `sdk/kit.CheckContext`), `NewCheckVerb()` + `NewMeta()`.
-- `candy/plugin-port/schema/port.cue` — the self-contained `#PortInput`.
-- `.github/workflows/tag-on-merge.yml` — the CalVer tag at every merge commit.
-- `README.md` — user overview only; never agent guidance.
+- `/charly-internals:plugin` — before any change to the verb or its manifest.
+- `/charly-internals:go` — before any change to Go code or to `schema/port.cue`.
+- `/charly-check:check` — before a check is written or run.
 
-## Load these skills first (R0)
+## What was not seen is an error
 
-- `/charly-internals:plugin` — the plugin authoring reference: the `plugin:`
-  block, the unified Provider model, the per-plugin CUE-schema contract,
-  placement. Load before touching the provider or schema.
-- `/charly-check:check` — the declarative check-verb surface the `port:` verb is
-  authored through.
-- `/charly-internals:git-workflow` — before any git/PR action.
+*Enforces: C3 (D-VERB-10, D-ROLE-5, D-VENUE-5).* **When:** you change how the verb looks at a port or an endpoint.
+**Do:** ask core for `exec` or `forward`, because core knows the place the check runs in, and never look from the
+process the plugin runs in. Answer an error when the list was not read or core refused, because a check with
+`present: false` would pass without a look. **Done when:** `TestThePluginSeesWhichPortsAreListenedOn`,
+`TestThePluginSeesAProgramAtAnEndpoint`, `TestAListThatWasNotReadIsNoResult` and
+`TestThePluginAnswersAnErrorWhenNothingWasSeen` pass. *Detail:* `/charly-internals:plugin`.
 
-## Build / validate / test
+## The schema is the one source of the input
 
-- `go build ./...` in `candy/plugin-port/` — compile the plugin module.
-- `go test ./...` in `candy/plugin-port/` — the plugin's Go tests.
-- `charly box validate` at the repo root — the structural check (the candy +
-  `plugin:` block, CUE schema).
-- The merge gate is the **org-wide** `charly/pr-validator` (required check
-  `validate / validate`, defined in `opencharly/.github`); this repo has **no**
-  per-repo candy gate.
-- The live bed is `check-plugin-port-verb` in the root `charly.yml`: a `disposable: true`
-  local deploy that runs the verb through `${CHARLY_BIN}` on the host.
+*Enforces: C4 (D-SCH-3, D-VERB-3, D-VERB-9).* **When:** you change what a check may write under `port`.
+**Do:** edit `#PortCheck` in `schema/port.cue`, and the type `input` in `plugin.go` with it: `#PortCheck` is one of two
+forms, and the generator writes no usable Go type for that. `#PortCheck` describes the value under the word, never the
+word as a key, and none of the check's own fields, such as `run_as`, `timeout` and `retry`: they are `spec`'s, the same
+for every verb. **Done when:** `TestTheSchemaTakesAPortOrAnEndpoint` has a case for the change, and a test in
+`server_test.go` sends the changed field to the running plugin. *Detail:* `/charly-internals:go`, `/charly-check:check`.
 
-## Modify this repo
+## The gate
 
-- Edit the `plugin-port:` candy entity, the Go source, and `schema/port.cue`
-  **together** — the schema is the single source for the `params/` struct, so a
-  field change not mirrored in the schema desyncs the generated types.
-- The verb is host-coupled: it runs compiled into `charly` through the in-process
-  kit adapter, which serves `sdk.Meta` over `describe` and calls `RunVerb`.
+Before a push, run the commands of every class the change has, in this repository's root.
 
-## Landing
+| Change class | Command |
+|---|---|
+| Go code or the schema | `go vet ./...`, `golangci-lint run ./...`, `go test -race ./...` |
+| A `charly.yml` | `charly box validate` |
 
-- PR-only. Every change lands through a pull request; the org-required
-  `charly/pr-validator` validates the diff and body and arms native auto-merge on
-  PASS. Direct pushes to `main` are blocked.
-- History is `git log`: one squash commit per PR, whose message is the PR title and
-  body, at its CalVer tag.
-- The authoritative rulebook is the umbrella `AGENTS.md` in
-  `opencharly/opencharly` and `charly/AGENTS.md` in the charly repo. Do not
-  restate its rules here.
+## Where things are documented
+
+- `README.md` — what the verb does and how a check uses it.
+- `schema/port.cue` — the input the verb takes.
