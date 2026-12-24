@@ -3,13 +3,13 @@ module github.com/opencharly/plugin-port
 go 1.27.5
 
 require (
-	cuelang.org/go v0.18.0
-	github.com/opencharly/sdk v0.2026356.1538
-	github.com/opencharly/spec v0.2026356.1635
+	github.com/opencharly/sdk v0.2026357.242
+	github.com/opencharly/spec v0.2026357.2100
 )
 
 require (
 	cuelabs.dev/go/oci/ociregistry v0.0.0-20261026160121-545c0455168d // indirect
+	cuelang.org/go v0.18.0 // indirect
 	github.com/alecthomas/kong v1.17.0 // indirect
 	github.com/cockroachdb/apd/v3 v3.2.4-0.20261022180432-e9c7a71a8579 // indirect
 	github.com/emicklei/proto v1.14.3 // indirect
@@ -33,7 +33,3 @@ require (
 	google.golang.org/grpc v1.86.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )
-
-replace github.com/opencharly/sdk => ../sdk-venue
-
-replace github.com/opencharly/spec => ../spec-addr

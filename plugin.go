@@ -23,30 +23,9 @@ import (
 	"github.com/opencharly/spec/spec"
 )
 
-// module is the Go module that serves the plugin.
-const module = "github.com/opencharly/plugin-port"
-
-// NewMeta is the plugin's `describe` answer: its module and the method of its one key (D-PROTO-5).
-func NewMeta() *sdk.Meta {
-	d := spec.DescribeOutput{Module: module}
-	d.Method.Verb = map[string][]spec.Word{"port": {"check"}}
-	return sdk.NewMeta(d)
-}
-
-// server answers `describe` through sdk.Meta and `check` through sdk.CheckRow. Every other method of
-// the table is refused.
-type server struct {
-	*sdk.Meta
-	*sdk.CheckRow
-}
-
 // NewServer is the plugin's method-table server.
-func NewServer() pb.CharlyServer { return server{NewMeta(), sdk.NewVerbRow("port", observe)} }
-
-// CLIMain refuses: a verb is called in a check and has no command line.
-func CLIMain(args []string) int {
-	fmt.Fprintf(os.Stderr, "plugin-port: a verb has no command line (asked with %q)\n", args)
-	return 2
+func NewServer() pb.CharlyServer {
+	return sdk.NewVerbServer("github.com/opencharly/plugin-port", "port", observe)
 }
 
 // input is #PortCheck. Its two forms are one Go type here, because the generated one is a plain map.

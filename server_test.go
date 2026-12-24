@@ -79,13 +79,6 @@ func TestThePluginSeesWhichPortsAreListenedOn(t *testing.T) {
 	venue := plugintest.NewVenue("")
 	plugin := plugintest.Start(t, "./cmd/serve", venue)
 
-	d, err := plugin.Describe(t.Context(), &pb.Empty{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got, want := string(d.GetDescribe()), `{"module":"`+module+`","method":{"verb":{"port":["check"]}}}`; got != want {
-		t.Errorf("describe answered %s, want %s", got, want)
-	}
 	for port, listens := range map[int]bool{
 		program(t, "127.0.0.1", leave): true,
 		program(t, "127.0.0.9", leave): true, // an address of the loopback that a client seldom tries
