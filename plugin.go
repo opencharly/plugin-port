@@ -8,6 +8,7 @@ package port
 
 import (
 	"context"
+	"embed"
 	"errors"
 	"fmt"
 	"net"
@@ -23,9 +24,12 @@ import (
 	"github.com/opencharly/spec/spec"
 )
 
+//go:embed cue.mod schema
+var module embed.FS
+
 // NewServer is the plugin's method-table server.
 func NewServer() pb.CharlyServer {
-	return sdk.NewVerbServer("github.com/opencharly/plugin-port", "port", observe)
+	return sdk.NewVerbServer("github.com/opencharly/plugin-port", module, "schema", "port", observe)
 }
 
 // input is #PortCheck. Its two forms are one Go type here, because the generated one is a plain map.

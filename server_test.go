@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -39,15 +40,26 @@ func reset(conn net.Conn)  { _ = conn.(*net.TCPConn).SetLinger(0); _ = conn.Clos
 func greet(conn net.Conn)  { _, _ = conn.Write([]byte("220 ready\r\n")); _ = conn.Close() }
 func hesitate(c net.Conn)  { time.Sleep(200 * time.Millisecond); hangUp(c) }
 
-// unused is a port of this machine that nothing listens on.
+// unused is a port of this machine that nothing listens on, and that stays so during the test: the test holds
+// it on every address, without listening.
 func unused(t *testing.T) int {
 	t.Helper()
-	ln, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	socket, err := syscall.Socket(syscall.AF_INET6, syscall.SOCK_STREAM|syscall.SOCK_CLOEXEC, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = ln.Close() }()
-	return ln.Addr().(*net.TCPAddr).Port
+	t.Cleanup(func() { _ = syscall.Close(socket) })
+	if err := syscall.SetsockoptInt(socket, syscall.IPPROTO_IPV6, syscall.IPV6_V6ONLY, 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := syscall.Bind(socket, &syscall.SockaddrInet6{}); err != nil {
+		t.Fatal(err)
+	}
+	held, err := syscall.Getsockname(socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return held.(*syscall.SockaddrInet6).Port
 }
 
 const (
