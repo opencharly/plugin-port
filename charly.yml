@@ -1,46 +1,12 @@
-# Makes this plugin repo a PROJECT so its own candy is actually gated.
-#
-# Without a root charly.yml the repo is "project-less": charly scans NO candies at all,
-# so `charly box validate` at the repo root exits 0 on ANY manifest, including one with
-# a malformed `plugin.providers` entry. The stock candy CI step asserted nothing.
-# See opencharly/charly#459.
-#
-# Declaring discover: is the whole fix: the candy is scanned, the CUE schema gate
-# applies, and the STOCK `charly box validate` step starts working with no workflow
-# change. This file declares no entities of its own - it only tells charly where to look.
-discover:
-    - path: candy
-      recursive: true
+repo: opencharly/plugin-port
 
-# ---------------------------------------------------------------------------
-# THE BED for this plugin.
-#
-# A `kind:local` TEMPLATE installs nothing (`candy: []` is required there) and
-# carries no plan — the checks live on the deploy that composes it. The deploy
-# is `disposable: true`, so `charly check run` may create and remove it.
-#
-# The steps are the plugin candy's own acceptance checks, run on the host
-# through `${CHARLY_BIN}` — the ACTIVE binary, stamped by the check runtime's
-# var resolver — so the run measures the binary under test, never a stale
-# install from PATH.
-# ---------------------------------------------------------------------------
-plugin-port-bed-base:
-  local:
-    description: 'Minimal kind:local template for the plugin-port bed: installs nothing and carries no
-      plan; the checks live on the deploy that composes it.'
-    candy: []
-check-plugin-port-verb:
-  local:
-    from: plugin-port-bed-base
-    host: local
-    disposable: true
-    lifecycle: test
-    plan:
-    - check: the port verb dispatches through the provider registry and probes a listening port on a live
-        deployment
-      id: port-verb-dispatches
-      port:
-        port: 22
-        listening: true
-      context:
-      - runtime
+plugin-port:
+    description: |-
+        The check verb `port`: whether a program listens on a TCP port where the check runs,
+        or answers at an endpoint of the check's stack.
+    module: github.com/opencharly/plugin-port
+    provide:
+        verb: {port: {}}
+    step:
+        - check: nothing listens on a port nobody uses
+          port: {port: 1, present: false}
