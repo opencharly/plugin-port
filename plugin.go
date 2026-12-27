@@ -43,13 +43,10 @@ func observe(ctx context.Context, check *sdk.VerbCheck, in input) (spec.CheckOut
 	var there bool
 	var where string
 	var err error
-	switch {
-	case (in.Port == 0) == (in.Endpoint == ""):
-		return spec.CheckOutput{}, callerror.Errorf("invalid", "a check names either a port or an endpoint")
-	case in.Endpoint == "":
+	if in.Endpoint == "" {
 		there, err = listens(ctx, check, in.Port)
 		where = fmt.Sprintf("listens on port %d", in.Port)
-	default:
+	} else {
 		there, err = answers(ctx, check, in.Endpoint)
 		where = fmt.Sprintf("answers at the endpoint %s", in.Endpoint)
 	}

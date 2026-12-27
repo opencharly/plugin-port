@@ -3,7 +3,7 @@ module github.com/opencharly/plugin-port
 go 1.27.5
 
 require (
-	github.com/opencharly/sdk v0.2026361.700
+	github.com/opencharly/sdk v0.2026361.943
 	github.com/opencharly/spec v0.2026361.612
 )
 
