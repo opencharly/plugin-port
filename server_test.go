@@ -204,3 +204,21 @@ func emptyPath(t *testing.T) string {
 	}
 	return bin
 }
+
+// A list without the head of the kernel's lists is no list: exit status 0 alone is not a reading.
+func TestAListWithoutItsHeadIsNoResult(t *testing.T) {
+	bin := t.TempDir()
+	for _, shell := range []string{"sh", "bash"} {
+		if err := os.Symlink("/bin/"+shell, filepath.Join(bin, shell)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(bin, "cat"), []byte("#!/bin/sh\necho 'garbage'\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	plugin := plugintest.Start(t, "./cmd/serve", plugintest.NewVenue(""))
+	t.Setenv("PATH", bin)
+	if got, text := result(t, plugin, map[string]any{"port": 1, "present": false}, nil); got != "unavailable" || !strings.Contains(text, "the sockets cannot be listed") {
+		t.Errorf("without a head: %s %q", got, text)
+	}
+}
