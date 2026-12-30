@@ -66,7 +66,6 @@ const (
 	met     = "met"
 	unmet   = "unmet"
 	invalid = "invalid"
-	denied  = "denied"
 )
 
 // result is what became of a check: met, unmet or the code of its error.
@@ -170,8 +169,8 @@ func TestThePluginAnswersAnErrorWhenNothingWasSeen(t *testing.T) {
 	endpoint := map[string]any{"web": map[string]any{"port": 1, "host": "127.0.0.1", "transport": "tcp"}}
 	for _, form := range []string{"port", "endpoint"} {
 		input := map[string]any{"present": false, form: map[string]any{"port": 1, "endpoint": "web"}[form]}
-		if got, text := result(t, plugin, input, endpoint); got != denied {
-			t.Errorf("%v: %s %q, want denied", input, got, text)
+		if got, text := result(t, plugin, input, endpoint); got != invalid {
+			t.Errorf("%v: %s %q, want invalid", input, got, text)
 		}
 	}
 	for _, input := range []map[string]any{{"present": false}, {"port": 1, "endpoint": "web", "present": false}} {
