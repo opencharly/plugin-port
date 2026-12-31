@@ -1,12 +1,11 @@
 // The `port` verb: whether a program listens on a TCP port where the check runs, or answers at an endpoint
-// of the check's stack. The fields beside it, such as run_as and timeout, are spec's, not the verb's
-// (D-VERB-3).
+// of the check's stack. The fields beside it, such as run_as and timeout, are spec's, not the verb's.
 
 package schema
 
 import "github.com/opencharly/spec/schema"
 
-// #PortCheckAlt — the two forms of the check (D-VERB-10): a port of the place it runs in, or an endpoint its
+// #PortCheckAlt — the two forms of the check (D-PORT-1): a port of the place it runs in, or an endpoint its
 // stack provides.
 #PortCheckAlt: {
 	port: {port!: schema.#Port, schema.#PresenceFields...}
